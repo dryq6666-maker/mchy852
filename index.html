@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猛插何一 (MCHY) Presale</title>
+    <meta name="description" content="猛插何一 MCHY 预售：0.01 BNB = 100,000 MCHY，单一钱包最高1 BNB，总量20亿枚">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Inter', 'PingFang SC', sans-serif;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-pay {
+            background: linear-gradient(90deg, #ff2a6d, #ff5d8f);
+            transition: all 0.3s ease;
+        }
+        .btn-pay:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 20px rgba(255, 42, 109, 0.6);
+        }
+        .warning-text {
+            color: #ffcc00;
+            background: rgba(255, 204, 0, 0.1);
+            border-left: 3px solid #ffcc00;
+        }
+        .limit-text {
+            color: #4fd1c5;
+            background: rgba(79, 209, 197, 0.1);
+            border-left: 3px solid #4fd1c5;
+        }
+        /* 访问热度进度条样式 */
+        .visit-progress {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin: 16px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4fd1c5, #2dd4bf);
+            border-radius: 4px;
+            transition: width 0.8s ease-in-out;
+            width: 0%;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-white flex flex-col items-center py-8 px-4">
+    <!-- 头部标题 -->
+    <header class="text-center mb-8 w-full">
+        <div class="flex items-center justify-center gap-4 mb-2">
+            <div class="w-16 h-16 rounded-xl bg-gradient-to-r from-pink-500 to-red-500 flex items-center justify-center text-2xl font-bold">MCHY</div>
+            <h1 class="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-400 to-red-500">猛插何一</h1>
+        </div>
+        <p class="text-gray-300 text-lg">0.01 BNB = 100,000 MCHY | 总量 20 亿 · 单一钱包最高 1 BNB</p >
+        
+        <!-- 访问热度进度条 -->
+        <div class="visit-progress max-w-2xl mx-auto">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+        <p class="text-gray-400 text-sm" id="progressText">预售热度：0.0%</p >
+    </header>
+
+    <!-- 主体内容 -->
+    <main class="w-full max-w-4xl flex flex-col gap-8">
+        <!-- 何一相关图片展示 -->
+        <section class="grid grid-cols-1 gap-4">
+            <div class="card rounded-xl overflow-hidden h-56 md:h-64">
+                < img src="https://pbs.twimg.com/media/Gog9b_eXoAAdQxj?format=jpg&name=large" alt="何一" class="w-full h-full object-cover opacity-85 hover:opacity-100 transition-opacity duration-300">
+            </div>
+        </section>
+
+        <!-- 支付区域 -->
+        <section class="card rounded-xl p-8">
+            <h2 class="text-2xl mb-6 text-pink-300 text-center">选择支付金额（自动计算代币）</h2>
+            
+            <!-- 金额选择器 -->
+            <div class="flex flex-wrap gap-4 justify-center mb-8">
+                <button class="amount-btn btn-pay py-3 px-6 rounded-xl text-lg" data-amount="0.01">0.01 BNB (10万 MCHY)</button>
+                <button class="amount-btn btn-pay py-3 px-6 rounded-xl text-lg" data-amount="0.1">0.1 BNB (100万 MCHY)</button>
+                <button class="amount-btn btn-pay py-3 px-6 rounded-xl text-lg" data-amount="0.5">0.5 BNB (500万 MCHY)</button>
+                <button class="amount-btn btn-pay py-3 px-6 rounded-xl text-lg" data-amount="1">1 BNB (1000万 MCHY)</button>
+            </div>
+            
+            <!-- 自定义金额输入 -->
+            <div class="max-w-md mx-auto mb-8">
+                <label class="block text-gray-300 mb-2 text-center">自定义金额（BNB）</label>
+                <div class="flex gap-2">
+                    <input type="number" id="customAmount" min="0.01" max="1" step="0.01" placeholder="0.01 - 1.00" class="flex-1 p-3 rounded-xl bg-black/20 border border-gray-700 text-white">
+                    <button id="calcCustom" class="btn-pay px-4 rounded-xl">计算</button>
+                </div>
+                <p class="text-center text-gray-400 mt-2" id="customTokenText">对应代币：0 MCHY</p >
+            </div>
+            
+            <!-- 确认支付按钮 -->
+            <button id="payBtn" class="btn-pay w-full max-w-md py-4 px-8 rounded-xl text-xl font-bold mx-auto block opacity-50 cursor-not-allowed" disabled>
+                📌 确认支付（请选择金额）
+            </button>
+            
+            <!-- 重要提示 -->
+            <div class="mt-6 space-y-3">
+                <div class="warning-text w-full p-3 rounded-lg text-sm">
+                    ⚠️ 注意：支付完成后 <strong>不会自动到账 MCHY</strong>，将根据付款钱包地址，在预售结束后统一手动发放。
+                </div>
+                <div class="limit-text w-full p-3 rounded-lg text-sm">
+                    📌 限制：单一钱包最高支付 1 BNB（对应 1000 万 MCHY），超出部分将不予发放。
+                </div>
+            </div>
+        </section>
+
+        <!-- 核心信息区域 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- 代币信息 -->
+            <div class="card rounded-xl p-6">
+                <h3 class="text-2xl mb-4 text-pink-300 border-b border-pink-500/30 pb-2">代币详情</h3>
+                <div class="space-y-3 text-gray-200">
+                    <div class="flex justify-between"><span class="text-pink-400">代币名称：</span>猛插何一（MCHY）</div>
+                    <div class="flex justify-between"><span class="text-pink-400">支付币种：</span>BNB（币安智能链）</div>
+                    <div class="flex justify-between"><span class="text-pink-400">兑换比例：</span>0.01 BNB = 100,000 MCHY</div>
+                    <div class="flex justify-between"><span class="text-pink-400">钱包限额：</span>最高 1 BNB / 钱包</div>
+                    <div class="flex justify-between"><span class="text-pink-400">总发行量：</span>2,000,000,000 MCHY</div>
+                </div>
+            </div>
+
+            <!-- 收款信息（已更新地址） -->
+            <div class="card rounded-xl p-6">
+                <h3 class="text-2xl mb-4 text-pink-300 border-b border-pink-500/30 pb-2">收款信息</h3>
+                <div class="space-y-4 text-gray-200">
+                    <div>
+                        <span class="text-pink-400 block mb-1">收款地址：</span>
+                        <div class="font-mono text-sm bg-black/20 p-3 rounded-lg break-all" id="walletAddr">0x10612eb7eb93ee3ba4cae809f70cd68e15cdb4cd</div>
+                        <button id="copyAddr" class="mt-2 bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 py-1 px-3 rounded text-sm transition-colors">
+                            复制地址
+                        </button>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-pink-400">推荐网络：</span>
+                        <span>BSC Mainnet（币安智能链）</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 底部信息 -->
+    <footer class="mt-auto mt-12 text-gray-400 text-sm text-center max-w-2xl mx-auto">
+        <p class="mb-2">⚠️ 风险提示：加密货币投资存在高风险，参与前请谨慎决策。</p >
+        <p>支付前请确认钱包网络为 BSC Mainnet，保留交易哈希以便查询。</p >
+    </footer>
+
+    <script>
+        // 核心配置（已更新收款地址）
+        const RECEIVER = "0x10612eb7eb93ee3ba4cae809f70cd68e15cdb4cd"; // 新收款地址
+        const BSC_CHAIN_ID = "0x38"; // BSC主网链ID
+        const TOKENS_PER_001BNB = 100_000; // 0.01 BNB 对应代币数
+        let selectedAmount = 0; // 选中的支付金额
+
+        // 访问热度进度条逻辑
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        let currentProgress = parseFloat(localStorage.getItem('mchy_visit_progress') || 0);
+        // 每次访问增加0.1%，上限100%
+        currentProgress = Math.min(currentProgress + 0.1, 100);
+        localStorage.setItem('mchy_visit_progress', currentProgress.toFixed(1));
+        // 渲染进度条
+        setTimeout(() => {
+            progressBar.style.width = `${currentProgress}%`;
+            progressText.textContent = `预售热度：${currentProgress.toFixed(1)}%`;
+        }, 300);
+
+        // DOM元素
+        const payBtn = document.getElementById('payBtn');
+        const copyAddr = document.getElementById('copyAddr');
+        const walletAddr = document.getElementById('walletAddr');
+        const amountBtns = document.querySelectorAll('.amount-btn');
+        const customAmount = document.getElementById('customAmount');
+        const calcCustom = document.getElementById('calcCustom');
+        const customTokenText = document.getElementById('customTokenText');
+
+        // 复制收款地址
+        copyAddr.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(RECEIVER);
+                copyAddr.textContent = "已复制";
+                setTimeout(() => copyAddr.textContent = "复制地址", 1500);
+            } catch (e) {
+                alert("复制失败，请手动复制地址");
+            }
+        });
+
+        // 预设金额选择
+        amountBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                amountBtns.forEach(b => b.classList.remove('ring-2', 'ring-white'));
+                btn.classList.add('ring-2', 'ring-white');
+                selectedAmount = parseFloat(btn.dataset.amount);
+                updatePayBtnStatus();
+                customAmount.value = '';
+                customTokenText.textContent = '对应代币：0 MCHY';
+            });
+        });
+
+        // 自定义金额计算
+        calcCustom.addEventListener('click', () => {
+            const amt = parseFloat(customAmount.value || 0);
+            if (isNaN(amt) || amt < 0.01 || amt > 1) {
+                alert("请输入 0.01 - 1.00 之间的有效金额");
+                return;
+            }
+            selectedAmount = amt;
+            const tokens = Math.floor(amt / 0.01 * TOKENS_PER_001BNB);
+            customTokenText.textContent = `对应代币：${tokens.toLocaleString()} MCHY`;
+            amountBtns.forEach(b => b.classList.remove('ring-2', 'ring-white'));
+            updatePayBtnStatus();
+        });
+
+        // 更新支付按钮状态
+        function updatePayBtnStatus() {
+            if (selectedAmount > 0 && selectedAmount <= 1) {
+                payBtn.disabled = false;
+                payBtn.style.opacity = 1;
+                payBtn.style.cursor = 'pointer';
+                payBtn.innerHTML = `📌 确认支付 ${selectedAmount} BNB（${(selectedAmount / 0.01 * TOKENS_PER_001BNB).toLocaleString()} MCHY）`;
+            } else {
+                payBtn.disabled = true;
+                payBtn.style.opacity = 0.5;
+                payBtn.style.cursor = 'not-allowed';
+                payBtn.innerHTML = '📌 确认支付（请选择金额）';
+            }
+        }
+
+        // Web3钱包支付逻辑（已适配新收款地址）
+        payBtn.addEventListener('click', async () => {
+            if (!window.ethereum) {
+                alert("未检测到Web3钱包，请安装MetaMask或Trust Wallet后重试");
+                return;
+            }
+
+            try {
+                const currentChainId = await window.ethereum.request({ method: 'eth_chainId' });
+                if (currentChainId !== BSC_CHAIN_ID) {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: BSC_CHAIN_ID }],
+                    });
+                }
+
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                const sender = accounts[0];
+
+                const txParams = {
+                    from: sender,
+                    to: RECEIVER, // 使用新收款地址
+                    value: ethers.utils.parseEther(selectedAmount.toString()).toString(),
+                    gas: '21000'
+                };
+
+                const txHash = await window.ethereum.request({
+                    method: 'eth_sendTransaction',
+                    params: [txParams]
+                });
+
+                alert(`交易已发起！交易哈希：${txHash}\n请保留哈希，预售结束后将按付款地址发放MCHY。`);
+
+            } catch (err) {
+                if (err.code === 4001) {
+                    alert("用户拒绝了交易请求");
+                } else if (err.code === 4902) {
+                    alert("当前钱包未添加BSC主网，请手动添加后重试。");
+                } else {
+                    alert(`交易失败：${err.message}`);
+                }
+                console.error("支付错误：", err);
+            }
+        });
+    </script>
+</body>
+</html>
